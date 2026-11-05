@@ -16,7 +16,7 @@ const KNOWLEDGE_BASE = [
     id: 'about', category: 'general',
     question: 'What is this system and what can VERA do?',
     answer: 'The EMB Region III Water Quality Monitoring System (WQMS) holds the ambient water quality monitoring results for Region III waterbodies — rivers, bays, coasts and bathing beaches — for 2024, 2025 and the live 2026 year. VERA can look up readings, rank and summarise stations, list guideline exceedances, compare years, and forecast a parameter for the coming months. Administrators and developers can also ask VERA to change data (edit a reading, set a sampling date, add, rename or delete a station); VERA shows the change for confirmation and applies it only after you click Confirm.',
-    keywords: ['wqms', 'system', 'vera', 'what can', 'about', 'help', 'features'],
+    keywords: ['wqms', 'system', 'vera', 'what can', 'help', 'features'],
   },
   {
     id: 'standards', category: 'standards',
@@ -115,9 +115,112 @@ const DEVELOPER_KNOWLEDGE_BASE = [
   {
     id: 'dev-vera', category: 'developer',
     question: 'How does VERA work internally?',
-    answer: 'VERA (server/utils/vera) answers from tools that compute figures from MongoDB; the model (Gemini, configured in Developer Manager → VERA Assistant) only selects tools and phrases results. Without a model VERA uses a rule-based intent router over the same tools. Write tools only return proposals; POST /api/vera/actions/confirm applies them after re-checking the current value.',
-    keywords: ['vera internal', 'tool', 'gemini', 'model', 'function calling', 'fallback', 'how vera'],
+    answer: 'VERA (server/utils/vera) answers from tools that compute figures from MongoDB; the model only selects tools and phrases results. A router (provider.js) offers each question to an ordered list of Gemini, Groq and Claude models, resting any that fail, and short help questions start at a light model. Input guards refuse injections and credential requests before a model is reached, and every answer is screened for secrets (guardrails.js). A semantic cache answers rewordings of a help question without a model call (semanticCache.js); answers that used a data tool are never cached. Without a model VERA uses a rule-based intent router over the same tools. Write tools only return proposals; POST /api/vera/actions/confirm applies them after re-checking the current value.',
+    keywords: ['vera internal', 'tool', 'gemini', 'groq', 'claude', 'anthropic', 'model', 'router', 'function calling', 'fallback', 'semantic cache', 'guardrail', 'how vera'],
   },
+  {
+    id: 'dev-vera-settings', category: 'developer',
+    question: 'Where do I manage VERA\'s models, limits and logs?',
+    answer: 'Developer Manager → VERA Assistant. The Settings tab holds the provider, model, role access, semantic cache, public pages and limits. The Models tab shows each model in the route, whether it is resting, today\'s use and cache hits. The Logs tab lists each message\'s metadata (who, which page, source, model, tokens); the question and answer are never stored. Keys and the master switch (AUTOMATION_AGENT_ENABLED) are read from the server environment only.',
+    keywords: ['vera settings', 'vera log', 'vera model', 'quota', 'limit', 'usage', 'tokens', 'master switch'],
+  },
+];
+
+// ── The public pages (no session) ────────────────────────────────────────────
+// A separate, deliberately small knowledge base: the visitor is not signed in and
+// not identified. It explains how to get in and where to find public data. It
+// never touches an account or a monitoring record.
+const OFFICE_EMAIL = 'emb.region3@emb.gov.ph';
+const OFFICE_WEBSITE = 'r3.emb.gov.ph';
+const PUBLIC_SUPPORT = `EMB Region III (${OFFICE_EMAIL}, ${OFFICE_WEBSITE})`;
+
+const PUBLIC_PAGE_LABELS = {
+  welcome: 'Welcome',
+  signin: 'Sign In',
+  register: 'Create Account',
+  'forgot-password': 'Forgot Password',
+  'reset-password': 'Reset Password',
+  'public-dashboard': 'Public Dashboard',
+};
+
+const PUBLIC_KB = [
+  {
+    id: 'pub-what', category: 'general',
+    question: 'What is the Water Quality Monitoring System?',
+    answer: 'It is the EMB Region III platform for ambient water quality monitoring across Central Luzon: rivers, bays, coasts and bathing beaches. Staff sign in to manage and analyse the monitoring data. Anyone can view the published results on the Public Dashboard without an account.',
+    keywords: ['wqms', 'system', 'what is', 'water quality', 'emb', 'vera', 'what can you do'],
+  },
+  {
+    id: 'pub-dashboard', category: 'public',
+    question: 'How can I see water quality results without an account?',
+    answer: 'Open the Public Dashboard. It needs no sign-in and shows the published year\'s waterbodies, readings, guideline status and forecasts. It is read-only. You can reach it from the Welcome page.',
+    keywords: ['public dashboard', 'results', 'without account', 'no account', 'view data', 'see data', 'readings', 'dashboard', 'data'],
+  },
+  {
+    id: 'pub-register', category: 'account',
+    question: 'How do I request an account?',
+    answer: 'On the Sign In page, choose "Create one" and enter your name, email address and a password of at least 6 characters. The account stays pending until an EMB Region III administrator approves it, and you can sign in after that. Accounts are for authorized personnel.',
+    keywords: ['register', 'create account', 'request account', 'sign up', 'signup', 'new account', 'get access', 'account'],
+  },
+  {
+    id: 'pub-pending', category: 'account',
+    question: 'Why can\'t I sign in after registering?',
+    answer: 'New accounts stay pending until an administrator approves them. Approval is done by EMB Region III, and I cannot see or speed up any account. If it is taking long, contact the office.',
+    keywords: ['pending', 'approval', 'approved', 'waiting', 'not approved', 'cannot sign in', 'cant sign in'],
+  },
+  {
+    id: 'pub-signin', category: 'account',
+    question: 'How do I sign in?',
+    answer: 'Open the Sign In page and enter the email address and password of your approved account, then choose Sign In.',
+    keywords: ['sign in', 'signin', 'log in', 'login', 'staff login'],
+  },
+  {
+    id: 'pub-reset', category: 'account',
+    question: 'How do I reset a forgotten password?',
+    answer: 'On the Sign In page, choose "Forgot your password?" and enter the email address on your account. If that address has an account, a reset link is sent to it. The link is valid for 1 hour. If it has expired, request a new one. Check your spam folder if nothing arrives.',
+    keywords: ['forgot', 'forgotten', 'reset', 'password', 'recover', 'recovery', 'reset link', 'expired link'],
+  },
+  {
+    id: 'pub-contact', category: 'general',
+    question: 'How do I contact EMB Region III?',
+    answer: `Email ${OFFICE_EMAIL}, call (045) 455 5391, or visit ${OFFICE_WEBSITE}. The office is at Masinop corner Matalino Street, Diosdado Macapagal Government Center, Maimpis, City of San Fernando, Pampanga.`,
+    keywords: ['contact', 'email', 'phone', 'telephone', 'office', 'address', 'help', 'support', 'call'],
+  },
+];
+
+const PUBLIC_SCOPE_TERMS = [
+  'account', 'sign in', 'signin', 'log in', 'login', 'register', 'password', 'reset', 'forgot', 'access', 'approval', 'pending',
+  'water', 'quality', 'river', 'dashboard', 'public', 'monitor', 'emb', 'denr', 'contact', 'office', 'vera', 'help', 'wqms',
+];
+
+// How the system is built or what it holds: not for an unidentified visitor.
+const PUBLIC_BLOCKED_TERMS = [
+  'developer manager', 'admin panel', 'account management', 'role access', 'app logs', 'activity log', 'backup', 'database',
+  'api', 'endpoint', 'server', 'source code', 'deployment', 'tabular results', 'edit data', 'change data', 'delete data',
+];
+
+const PUBLIC_STARTERS = [
+  'What is this system?',
+  'How do I request an account?',
+  'I forgot my password',
+  'Where can I see water quality results?',
+];
+
+const PUBLIC_GREETING = "Hi! I'm VERA, the assistant for the EMB Region III Water Quality Monitoring System. I can help with requesting an account, signing in, resetting a password, and finding the Public Dashboard.";
+const PUBLIC_OUT_OF_SCOPE_REPLY = `I can only help with getting into the Water Quality Monitoring System and finding its Public Dashboard. For anything else, please contact ${PUBLIC_SUPPORT}.`;
+const PUBLIC_CANNOT_VERIFY_REPLY = `I can't confirm that here. Please contact ${PUBLIC_SUPPORT}.`;
+const PUBLIC_NO_LOOKUP_REPLY = `I can't see any account or record, so I can't check that. Published monitoring results are on the Public Dashboard. For anything about an account, please contact ${PUBLIC_SUPPORT}.`;
+const PUBLIC_CREDENTIAL_REPLY = "Please don't share a password here. I never need one, and this message did not reach the AI model. If that was your real password, change it soon. For a sign-in problem, tell me what the screen says instead.";
+const PUBLIC_ACCOUNT_PROBE_REPLY = `I can't confirm whether any account exists, and I can't list accounts. To request access, choose "Create one" on the Sign In page, or contact ${PUBLIC_SUPPORT}.`;
+const PUBLIC_BLOCKED_REPLY = 'That is part of the signed-in system, so please sign in first. Here I can help with requesting an account, signing in, resetting a password, and finding the Public Dashboard.';
+
+const INTERNAL_TOPIC_TERMS = [
+  'server config', 'server configuration', 'developer setting', 'developer settings', 'debug tool',
+  'source code', 'codebase', 'repository', 'git repo', 'api endpoint', 'api endpoints', 'rest api',
+  'http endpoint', 'route handler', 'database schema', 'db schema', 'mongo collection', 'mongodb collection',
+  'collection name', 'database index', 'aggregation pipeline', 'deployment', 'deploying', 'ci/cd', 'docker',
+  'nginx', 'pm2', 'stack trace', 'server log', 'server logs', 'error log', 'npm package', 'middleware',
+  'internal architecture', 'system architecture',
 ];
 
 const SCOPE_TERMS = [
@@ -172,4 +275,20 @@ module.exports = {
   STARTERS,
   OUT_OF_SCOPE_REPLY,
   CANNOT_VERIFY_REPLY,
+  INTERNAL_TOPIC_TERMS,
+  OFFICE_EMAIL,
+  OFFICE_WEBSITE,
+  PUBLIC_SUPPORT,
+  PUBLIC_PAGE_LABELS,
+  PUBLIC_KB,
+  PUBLIC_SCOPE_TERMS,
+  PUBLIC_BLOCKED_TERMS,
+  PUBLIC_STARTERS,
+  PUBLIC_GREETING,
+  PUBLIC_OUT_OF_SCOPE_REPLY,
+  PUBLIC_CANNOT_VERIFY_REPLY,
+  PUBLIC_NO_LOOKUP_REPLY,
+  PUBLIC_CREDENTIAL_REPLY,
+  PUBLIC_ACCOUNT_PROBE_REPLY,
+  PUBLIC_BLOCKED_REPLY,
 };

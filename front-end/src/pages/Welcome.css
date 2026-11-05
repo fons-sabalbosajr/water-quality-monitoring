@@ -175,26 +175,51 @@
   gap: 0.45rem;
   min-height: 2.65rem;
   border-radius: 0.5rem;
+  /* The same text whether the control is a <button> or an <a>, so a pair of them
+     lines up: a button does not inherit the page's font by default. */
+  font-family: inherit;
+  font-size: 0.875rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, filter 0.2s ease, transform 0.15s ease;
+}
+
+.welcome-login-btn:focus-visible,
+.welcome-theme-toggle:focus-visible,
+.welcome-primary-action:focus-visible,
+.welcome-secondary-action:focus-visible,
+.welcome-nav-publink:focus-visible,
+.welcome-burger:focus-visible,
+.welcome-scroll-top:focus-visible {
+  outline: 2px solid #8298e6;
+  outline-offset: 2px;
 }
 
 .welcome-theme-toggle {
   border: 1px solid rgba(255, 255, 255, 0.26);
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
-  cursor: pointer;
   padding: 0.68rem 0.78rem;
+}
+
+.welcome-theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .welcome-login-btn {
   padding: 0.72rem 1rem;
-  color: #101f43;
-  background: #fff;
+  color: #fff;
+  background: linear-gradient(135deg, #253c78, #446acb);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
-  cursor: pointer;
   border: none;
+}
+
+.welcome-login-btn:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
 }
 
 /* ── Burger menu (mobile only) ── */
@@ -252,16 +277,16 @@
 }
 
 .welcome-mobile-publink {
-  background: rgba(124, 182, 117, 0.22) !important;
-  border: 1px solid rgba(124, 182, 117, 0.38) !important;
-  color: #ddf8da !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  color: #fff !important;
 }
 
 .welcome-mobile-login {
   justify-content: center !important;
   margin-top: 0.2rem;
-  background: #fff !important;
-  color: #101f43 !important;
+  background: linear-gradient(135deg, #253c78, #446acb) !important;
+  color: #fff !important;
   font-weight: 700 !important;
 }
 
@@ -269,7 +294,8 @@
 .welcome-scroll-top {
   position: fixed;
   right: clamp(1rem, 3vw, 2rem);
-  bottom: clamp(1rem, 3vw, 2rem);
+  /* Above VERA's launcher, which holds the corner when it is on for public pages. */
+  bottom: 6rem;
   z-index: 40;
   display: inline-flex;
   align-items: center;
@@ -449,18 +475,17 @@
 .welcome-modal-actions .welcome-primary-action,
 .welcome-modal-actions .welcome-secondary-action {
   flex: 1 1 160px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.65rem;
-  border-radius: 0.5rem;
-  font-weight: 700;
-  cursor: pointer;
 }
 
+/* On the modal's light surface: white text here was invisible. */
 .welcome-modal-actions .welcome-secondary-action {
-  border: 1px solid var(--welcome-border, #cbd5e1);
+  border: 1px solid var(--welcome-blue);
   background: transparent;
+  color: var(--welcome-blue-deep);
+}
+
+.welcome-modal-actions .welcome-secondary-action:hover {
+  background: rgba(68, 106, 203, 0.12);
 }
 
 @keyframes welcomeModalFade {
@@ -539,18 +564,28 @@
   padding: 0.88rem 1.05rem;
 }
 
+/* The app's primary button: the same navy-to-blue as the sign-in button. */
 .welcome-primary-action {
-  color: #07111f;
-  background: linear-gradient(135deg, #ddf8da, var(--welcome-green), #8298e6);
-  background-size: 180% 180%;
+  color: #fff;
+  border: none;
+  background: linear-gradient(135deg, #253c78, #446acb);
   box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
-  animation: welcomeGradientFlow 8s ease-in-out infinite;
+}
+
+.welcome-primary-action:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
 }
 
 .welcome-secondary-action {
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.34);
   background: rgba(255, 255, 255, 0.1);
+}
+
+.welcome-secondary-action:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.55);
 }
 
 .welcome-visual {
@@ -823,7 +858,7 @@
   min-width: 0;
   border: 1px solid var(--welcome-border);
   border-radius: 0.8rem;
-  background: var(--welcome-card, rgba(255, 255, 255, 0.06));
+  background: var(--welcome-surface);
   box-shadow: var(--welcome-shadow);
   padding: 1.4rem 1.5rem;
 }
@@ -836,11 +871,12 @@
   height: 2.6rem;
   border-radius: 0.7rem;
   background: rgba(68, 106, 203, 0.16);
-  color: #446acb;
+  color: var(--welcome-blue);
 }
 
 .welcome-map-note h3 {
   margin: 0;
+  color: var(--welcome-text);
   font-size: 1.15rem;
 }
 
@@ -850,19 +886,17 @@
   line-height: 1.55;
 }
 
+/* A secondary button on a light card: the glass style is for the dark hero. */
 .welcome-map-note-action {
   margin-top: auto;
-  text-decoration: none;
-  color: var(--welcome-blue);
-  border: 1px solid var(--welcome-blue);
-  padding: 0.62rem 0.9rem;
-  border-radius: 0.6rem;
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  transition: background 0.3s, color 0.3s;
+  color: var(--welcome-blue-deep);
+  border-color: var(--welcome-blue);
+  background: transparent;
+}
 
+.welcome-map-note-action:hover {
+  background: rgba(68, 106, 203, 0.12);
+  border-color: var(--welcome-blue);
 }
 
 .welcome-hero-cards,
@@ -1463,19 +1497,18 @@
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.welcome-nav-publink {
-  border-radius: 0.45rem;
-  padding: 0.7rem 0.8rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  background: rgba(124, 182, 117, 0.22);
-  color: #ddf8da !important;
-  border: 1px solid rgba(124, 182, 117, 0.38);
+.welcome-nav-links .welcome-nav-publink {
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.welcome-nav-links .welcome-nav-publink:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .welcome-hero::after,
-  .welcome-primary-action,
   .welcome-hero-copy,
   .welcome-visual,
   .welcome-map-pin,

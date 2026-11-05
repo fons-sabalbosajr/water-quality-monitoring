@@ -8,7 +8,7 @@
 
 import { useEffect, useRef } from 'react';
 import { animate, stagger, utils } from 'animejs';
-import VeraFlameIcon from './VeraFlameIcon';
+import { VeraFlame } from './VeraMark';
 import './VeraLandingSection.css';
 
 const FEATURES = [
@@ -39,7 +39,7 @@ const FEATURES = [
   },
   {
     title: 'Private by Design',
-    desc: 'Available to signed-in EMB staff only. VERA never exposes credentials, keys or system configuration.',
+    desc: 'Monitoring data is for signed-in EMB staff. Guardrails stop requests for credentials, and every answer is screened before you see it.',
     icon: <><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>,
   },
 ];
@@ -108,7 +108,7 @@ export default function VeraLandingSection() {
           <div className="wv-avatar-wrap">
             <span className="wv-ring" aria-hidden="true" />
             <span className="wv-ring wv-ring-2" aria-hidden="true" />
-            <span className="wv-avatar-orb"><VeraFlameIcon size={64} anime title="VERA" /></span>
+            <span className="wv-avatar-orb"><VeraFlame size={64} state="burning" theme="dark" label="VERA" /></span>
           </div>
           <span className="wv-tag">Meet VERA</span>
           <h2 id="vera-title">Your <span className="wv-gradient-text">AI Environmental Assistant</span></h2>

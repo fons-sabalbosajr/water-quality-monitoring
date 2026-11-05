@@ -24,6 +24,7 @@ DEPLOYMENT*.md
 OFFICIAL_DEPLOYMENT*.md
 docs/DEPLOYMENT.md
 docs/CI_CD.md
+docs/private/
 
 # ── Dependencies ─────────────────────────────────────────────────────────────
 node_modules/

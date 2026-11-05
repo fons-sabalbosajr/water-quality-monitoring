@@ -1,17 +1,21 @@
-// Renders a VERA reply. VERA answers with a small Markdown subset (bold, bullet
-// lists, pipe tables). Everything is built as React elements — never
-// innerHTML — so model or data text can't inject markup, the same guarantee the
-// ESWMP VERA got by rendering plain text.
+// Renders a VERA reply. VERA answers with a small Markdown subset (bold, code,
+// bulleted and numbered lists, pipe tables). Everything is built as React elements,
+// never innerHTML, so model or data text can't inject markup.
 
 const renderInline = (text, keyPrefix) => String(text)
-  .split(/(\*\*[^*]+\*\*)/g)
+  .split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
   .filter(Boolean)
-  .map((part, index) => (part.startsWith('**') && part.endsWith('**')
-    ? <strong key={`${keyPrefix}-${index}`}>{part.slice(2, -2)}</strong>
-    : <span key={`${keyPrefix}-${index}`}>{part.replace(/\*([^*]+)\*/g, '$1')}</span>));
+  .map((part, index) => {
+    const key = `${keyPrefix}-${index}`;
+    if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={key}>{part.slice(2, -2)}</strong>;
+    if (/^`[^`]+`$/.test(part)) return <code key={key} className="vera-code">{part.slice(1, -1)}</code>;
+    return <span key={key}>{part.replace(/\*([^*]+)\*/g, '$1')}</span>;
+  });
 
 const splitRow = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
 const isSeparator = (line) => /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(line.trim());
+const BULLET_RE = /^\s*[-*•]\s+/;
+const NUMBER_RE = /^\s*\d+[.)]\s+/;
 
 const parseBlocks = (content) => {
   const lines = String(content || '').replace(/\r/g, '').split('\n');
@@ -28,16 +32,17 @@ const parseBlocks = (content) => {
       if (rows.length) blocks.push({ type: 'table', head: rows[0], body: rows.slice(1) });
       continue;
     }
-    if (/^\s*[-*•]\s+/.test(line)) {
+    const marker = BULLET_RE.test(line) ? BULLET_RE : NUMBER_RE.test(line) ? NUMBER_RE : null;
+    if (marker) {
       const items = [];
-      while (index < lines.length && /^\s*[-*•]\s+/.test(lines[index])) {
-        items.push(lines[index].replace(/^\s*[-*•]\s+/, ''));
+      while (index < lines.length && marker.test(lines[index])) {
+        items.push(lines[index].replace(marker, ''));
         index += 1;
       }
-      blocks.push({ type: 'list', items });
+      blocks.push({ type: marker === NUMBER_RE ? 'ol' : 'ul', items });
       continue;
     }
-    if (line.trim()) blocks.push({ type: 'p', text: line.replace(/^#{1,6}\s+/, '') , heading: /^#{1,6}\s+/.test(line) });
+    if (line.trim()) blocks.push({ type: 'p', text: line.replace(/^#{1,6}\s+/, '') });
     index += 1;
   }
   return blocks;
@@ -45,7 +50,7 @@ const parseBlocks = (content) => {
 
 export default function VeraMessage({ content }) {
   return (
-    <div className="vera-md">
+    <div className="vera-answer">
       {parseBlocks(content).map((block, i) => {
         if (block.type === 'table') {
           return (
@@ -61,10 +66,11 @@ export default function VeraMessage({ content }) {
             </div>
           );
         }
-        if (block.type === 'list') {
-          return <ul key={i}>{block.items.map((item, k) => <li key={k}>{renderInline(item, `l${i}-${k}`)}</li>)}</ul>;
+        if (block.type === 'ul' || block.type === 'ol') {
+          const List = block.type;
+          return <List key={i} className="vera-answer__list">{block.items.map((item, k) => <li key={k}>{renderInline(item, `l${i}-${k}`)}</li>)}</List>;
         }
-        return <p key={i} className={block.heading ? 'vera-md-heading' : undefined}>{renderInline(block.text, `p${i}`)}</p>;
+        return <p key={i} className="vera-answer__p">{renderInline(block.text, `p${i}`)}</p>;
       })}
     </div>
   );

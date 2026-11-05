@@ -1,548 +1,1073 @@
-/* VERA — floating chatbot. Consistent with the SLF Portal theme (navy #1a3353,
-   blue #1677ff, light #e6f4ff) with a blue→green flame accent. Responsive +
-   accessible (focus rings, reduced motion, mobile full-width sheet). */
+/* VERA, the assistant: a floating launcher and a chat window (a bottom sheet on
+   a phone), with the animated dotted flame and a beam round the launcher's edge.
+
+   Every colour is a token on the element carrying data-theme, set from the app's
+   own light or dark mode, and built from the app's accent, so VERA follows the
+   app and not the operating system. */
 
 .vera-root {
-  --vera-blue: #1677ff;
-  --vera-teal: #13c2c2;
-  --vera-green: #52c41a;
-  --vera-navy: #1a3353;
-  --vera-grad: linear-gradient(135deg, #1677ff 0%, #13c2c2 55%, #52c41a 100%);
-  position: fixed;
-  z-index: 1000;
+  --v-app-accent: #446acb;
+  --v-bg: color-mix(in srgb, var(--v-app-accent) 8%, #f7fafc);
+  --v-surface: #ffffff;
+  --v-ink: color-mix(in srgb, var(--v-app-accent) 20%, #111827);
+  --v-muted: color-mix(in srgb, var(--v-app-accent) 22%, #5b6472);
+  --v-line: color-mix(in srgb, var(--v-app-accent) 22%, #d9e1e8);
+  --v-chip: color-mix(in srgb, var(--v-app-accent) 12%, #eef3f7);
+  --v-chip-hover: color-mix(in srgb, var(--v-app-accent) 18%, #e6edf3);
+  --v-chip-on: var(--v-app-accent);
+  --v-chip-on-ink: #ffffff;
+  --v-accent: var(--v-app-accent);
+  --v-accent-ink: #ffffff;
+  --v-accent-text: var(--v-app-accent);
+  --v-ring: color-mix(in srgb, var(--v-app-accent) 35%, transparent);
+  --v-shadow: 0 18px 48px color-mix(in srgb, var(--v-app-accent) 18%, rgba(13, 43, 49, 0.12)), 0 2px 6px rgba(13, 43, 49, 0.06);
+  --v-err-bg: #fdecec;
+  --v-err-line: #f4c7c7;
+  --v-err-ink: #a0262e;
+  --v-warn: #b97700;
+  --v-font: var(--app-font-family, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
 }
 
-/* ── Launcher ─────────────────────────────────────────────────────────────── */
-.vera-launcher {
+.vera-root[data-theme="dark"] {
+  --v-bg: color-mix(in srgb, var(--v-app-accent) 10%, #0f1115);
+  --v-surface: color-mix(in srgb, var(--v-app-accent) 9%, #151922);
+  --v-ink: color-mix(in srgb, var(--v-app-accent) 10%, #e8edf3);
+  --v-muted: color-mix(in srgb, var(--v-app-accent) 22%, #9aa6b2);
+  --v-line: color-mix(in srgb, var(--v-app-accent) 28%, #202632);
+  --v-chip: color-mix(in srgb, var(--v-app-accent) 15%, #1b2130);
+  --v-chip-hover: color-mix(in srgb, var(--v-app-accent) 22%, #222a38);
+  --v-chip-on: var(--v-app-accent);
+  --v-chip-on-ink: #ffffff;
+  --v-accent-text: color-mix(in srgb, var(--v-app-accent) 78%, #ffffff);
+  --v-ring: color-mix(in srgb, var(--v-app-accent) 45%, transparent);
+  --v-shadow: 0 18px 48px rgba(0, 0, 0, 0.5), 0 0 0 1px color-mix(in srgb, var(--v-app-accent) 18%, transparent);
+  --v-err-bg: #3a1418;
+  --v-err-line: #6b2a30;
+  --v-err-ink: #ffb4b4;
+  --v-warn: #f0b44c;
+}
+
+.vera-root {
   position: fixed;
-  bottom: 32px;
-  right: 32px;
   z-index: 1000;
+  color-scheme: light;
+}
+
+.vera-root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* ═══ The mark: flame and edge beam ═══════════════════════════════════════ */
+
+.vera-mark {
+  display: block;
+  flex: none;
+}
+
+/* Laid over its parent's rounded edge (size and offsets set inline). The
+   parent's content sits above it, so the beam's inner glow never washes over
+   text. */
+.vera-edge-beam {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.vera-launcher > :not(.vera-edge-beam) {
+  position: relative;
+  z-index: 1;
+}
+
+.vera-header__mark {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 20px 0 8px;
-  border: none;
-  border-radius: 26px;
-  background: var(--vera-navy);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 600;
+  flex: none;
+}
+
+/* An answer typing itself out (VeraChat TypedAnswer): a caret after its last line. */
+.vera-typing {
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(26, 51, 83, 0.35);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.vera-launcher:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(26, 51, 83, 0.4); }
-.vera-launcher:focus-visible { outline: 3px solid #91caff; outline-offset: 2px; }
-.vera-launcher-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 2px rgba(19, 194, 194, 0.25);
+.vera-typing .vera-answer > p:last-child::after,
+.vera-typing .vera-answer > ol:last-child > li:last-child::after,
+.vera-typing .vera-answer > ul:last-child > li:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--v-accent);
+  animation: vera-caret 0.9s steps(1) infinite;
 }
-.vera-launcher-label { line-height: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .vera-typing .vera-answer > p:last-child::after,
+  .vera-typing .vera-answer > ol:last-child > li:last-child::after,
+  .vera-typing .vera-answer > ul:last-child > li:last-child::after,
+  .vera-intro,
+  .vera-intro__caret,
+  .vera-intro__mark,
+  .vera-intro__mark.is-speaking {
+    animation: none;
+  }
+}
 
-/* ── Window ───────────────────────────────────────────────────────────────── */
-.vera-window {
+/* ═══ Launcher ═════════════════════════════════════════════════════════════ */
+
+/* The dock holds the launcher in the corner; the beam runs round the launcher. */
+.vera-launcher-dock {
   position: fixed;
   bottom: 28px;
   right: 28px;
+  z-index: 1000;
+  border-radius: 999px;
+  transition: transform 0.18s ease;
+}
+
+.vera-launcher-dock:hover {
+  transform: translateY(-2px);
+}
+
+.vera-launcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 20px 6px 10px;
+  border: 1px solid var(--v-line);
+  border-radius: 999px;
+  background: var(--v-surface);
+  color: var(--v-ink);
+  font-family: var(--v-font);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--v-shadow);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.vera-launcher:hover {
+  border-color: var(--v-accent);
+}
+
+.vera-launcher:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 3px;
+}
+
+.vera-launcher__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.vera-launcher__label {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.vera-launcher__sub {
+  font-size: 11.5px;
+  color: var(--v-muted);
+}
+
+/* ═══ Window ═══════════════════════════════════════════════════════════════ */
+
+.vera-window {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
   z-index: 1001;
   display: flex;
   flex-direction: column;
-  width: 380px;
+  width: 400px;
   max-width: calc(100vw - 32px);
-  height: 560px;
+  height: 600px;
   /* `vh` on a mobile browser is measured against the LARGEST viewport — the one
-     with the URL bar retracted — so a window sized in vh is taller than the space
-     actually on screen, and the bottom of it (the composer) sits under the
-     browser chrome or behind the on-screen keyboard. `dvh` tracks the viewport as
-     it actually is. The vh line stays first as the fallback for browsers without
-     dvh; the dvh line overrides it where supported. */
-  max-height: calc(100vh - 56px);
-  max-height: calc(100dvh - 56px);
-  background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 18px 48px rgba(20, 36, 59, 0.3);
+     with the URL bar retracted — so a window sized in vh is taller than the
+     space actually on screen. `dvh` tracks the viewport as it is; the vh line
+     stays first as the fallback. */
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  background: var(--v-surface);
+  color: var(--v-ink);
+  border: 1px solid var(--v-line);
+  border-radius: 20px;
+  box-shadow: var(--v-shadow);
   overflow: hidden;
-  animation: vera-pop 0.16s ease-out;
+  animation: veraPop 0.2s ease-out;
 }
-@keyframes vera-pop { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
 
-.vera-window-min { height: auto; }
+@keyframes veraPop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
-.vera-window-mobile {
+.vera-window--min {
+  height: auto;
+}
+
+.vera-window--mobile {
   right: 0;
   left: 0;
   bottom: 0;
   width: 100%;
   max-width: 100%;
-  /* Same dvh reasoning as .vera-window above: with `82vh` the sheet was sized
-     against the retracted-URL-bar viewport, so on a phone the composer sat below
-     the fold and the keyboard covered what was left of it. */
   height: 82vh;
   height: 82dvh;
   max-height: 82dvh;
-  border-radius: 16px 16px 0 0;
-  /* Home-indicator gutter on notched phones, so the send button is not sitting
-     under the system gesture bar. */
+  border-radius: 20px 20px 0 0;
+  border-bottom: 0;
+  /* Home-indicator gutter on notched phones. */
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Landscape phone: 82% of a ~430px-tall viewport leaves almost nothing for the
-   message list once the header and composer are laid out. Give the sheet the
-   full height it can have and let the list take the remainder. */
+/* Landscape phone: 82% of a ~430px-tall viewport leaves almost nothing for
+   the message list. */
 @media (max-height: 520px) and (orientation: landscape) {
-  .vera-window-mobile {
+  .vera-window--mobile {
     height: 100dvh;
     max-height: 100dvh;
     border-radius: 0;
   }
 }
 
-/* ── Header ───────────────────────────────────────────────────────────────── */
+/* ═══ Header ═══════════════════════════════════════════════════════════════ */
+
 .vera-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 14px;
-  background: var(--vera-navy);
-  background-image: linear-gradient(135deg, #14243b 0%, #1a3353 60%, #0958d9 160%);
-  color: #fff;
+  gap: 10px;
+  padding: 14px 14px 12px 16px;
+  background: var(--v-surface);
+  border-bottom: 1px solid var(--v-line);
 }
-.vera-header-id { display: flex; align-items: center; gap: 10px; }
-.vera-header-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #fff;
-}
-.vera-header-name { font-size: 16px; font-weight: 700; line-height: 1.1; }
-.vera-header-sub { display: flex; align-items: center; gap: 6px; font-size: 11.5px; opacity: 0.9; }
-.vera-status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-.vera-status-dot.online { background: #52c41a; box-shadow: 0 0 0 3px rgba(82, 196, 26, 0.25); }
-.vera-status-dot.lite { background: #13c2c2; box-shadow: 0 0 0 3px rgba(19, 194, 194, 0.22); }
 
-.vera-header-actions { display: flex; gap: 4px; }
+.vera-header__id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.vera-header__text {
+  min-width: 0;
+}
+
+.vera-header__name {
+  font-family: var(--v-font);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.vera-header__sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--v-muted);
+  white-space: nowrap;
+}
+
+.vera-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex: 0 0 auto;
+}
+
+.vera-status-dot--online {
+  background: var(--v-accent);
+  box-shadow: 0 0 0 3px var(--v-ring);
+}
+
+.vera-status-dot--lite {
+  background: var(--v-muted);
+  box-shadow: 0 0 0 3px var(--v-chip);
+}
+
+.vera-status-dot--busy {
+  background: var(--v-accent);
+  animation: veraPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes veraPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--v-ring);
+  }
+  50% {
+    box-shadow: 0 0 0 5px transparent;
+  }
+}
+
+.vera-header__actions {
+  display: flex;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
 .vera-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border: none;
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
-  color: #cfe0ff;
+  color: var(--v-muted);
   cursor: pointer;
   font-size: 14px;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.vera-icon-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
-.vera-icon-btn:focus-visible { outline: 2px solid #91caff; outline-offset: 1px; }
 
-.vera-full-name {
-  padding: 6px 14px;
-  font-size: 11px;
-  color: #5a7089;
-  background: #f6f9fc;
-  border-bottom: 1px solid #e4ebf2;
+.vera-icon-btn:hover {
+  background: var(--v-chip);
+  color: var(--v-ink);
 }
 
-/* ── Messages ─────────────────────────────────────────────────────────────── */
+.vera-icon-btn:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 1px;
+}
+
+.vera-fullname {
+  padding: 6px 16px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--v-muted);
+  background: var(--v-surface);
+  border-bottom: 1px solid var(--v-line);
+}
+
+/* ═══ The model chosen for the chat (Developer and administrators) ════════
+   After Claude's: a quiet "Auto ⌄" on the message box's row, beside Send,
+   opening a menu of names with what each is for and how it stands. */
+
+.vera-model-switch {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 128px;
+  height: 40px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--v-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.vera-model-switch:hover,
+.vera-model-switch[aria-expanded="true"] {
+  background: var(--v-chip);
+  color: var(--v-ink);
+}
+.vera-model-switch:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 1px;
+}
+.vera-model-switch__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vera-model-switch__chev {
+  flex: none;
+  font-size: 9px;
+  opacity: 0.8;
+}
+.vera-model-switch__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--v-warn);
+}
+
+/* The menu (inside .vera-window, so the chat's colours carry over). */
+.vera-model-pop .ant-popover-inner {
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--v-surface);
+  border: 1px solid var(--v-line);
+  box-shadow: var(--v-shadow);
+}
+.vera-model-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: min(296px, calc(100vw - 48px));
+  max-height: min(420px, 60vh);
+  overflow-y: auto;
+  font-family: var(--v-font);
+}
+.vera-model-item,
+.vera-model-more {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--v-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.vera-model-item:hover:not(:disabled),
+.vera-model-item:focus-visible,
+.vera-model-more:hover,
+.vera-model-more:focus-visible {
+  background: var(--v-chip);
+  outline: none;
+}
+.vera-model-item:disabled {
+  cursor: not-allowed;
+}
+.vera-model-item__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.vera-model-item__name {
+  font-size: 13px;
+  font-weight: 500;
+}
+.vera-model-item__purpose {
+  font-size: 11.5px;
+  color: var(--v-muted);
+}
+.vera-model-item__usage {
+  font-size: 10.5px;
+  color: var(--v-muted);
+  opacity: 0.8;
+}
+/* Resting or used up: greyed, with when it is back. */
+.vera-model-item.is-off .vera-model-item__name,
+.vera-model-item.is-off .vera-model-item__purpose {
+  opacity: 0.5;
+}
+.vera-model-item.is-off .vera-model-item__usage {
+  color: var(--v-warn);
+  opacity: 1;
+}
+.vera-model-item__tick {
+  flex: none;
+  width: 14px;
+  font-size: 12px;
+  color: var(--v-accent-text);
+}
+.vera-model-menu__rule {
+  height: 1px;
+  margin: 3px 6px;
+  background: var(--v-line);
+}
+.vera-model-more {
+  justify-content: space-between;
+  font-size: 13px;
+}
+.vera-model-more__chev {
+  font-size: 10px;
+  color: var(--v-muted);
+  transition: transform 0.15s ease;
+}
+.vera-model-more__chev.is-open {
+  transform: rotate(90deg);
+}
+/* Under an answer: which model wrote it. */
+.vera-answered-by {
+  margin-top: 6px;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+/* ═══ Messages ═════════════════════════════════════════════════════════════ */
+
 .vera-messages {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 14px;
-  background: #fbfdff;
+  overscroll-behavior: contain;
+  padding: 16px 14px;
+  background: var(--v-bg);
   display: flex;
   flex-direction: column;
   gap: 10px;
+  /* (scrollbar: the app's thin one, index.css) */
 }
-.vera-msg { display: flex; }
-.vera-msg-user { justify-content: flex-end; }
-.vera-msg-assistant { justify-content: flex-start; }
+
+.vera-msg {
+  display: flex;
+}
+
+.vera-msg--user {
+  justify-content: flex-end;
+}
+
+.vera-msg--assistant {
+  justify-content: flex-start;
+}
 
 .vera-bubble {
-  max-width: 84%;
-  padding: 9px 12px;
-  border-radius: 14px;
+  max-width: 85%;
+  padding: 10px 13px;
+  border-radius: 16px;
   font-size: 13.5px;
-  line-height: 1.5;
-  white-space: pre-wrap;
+  line-height: 1.55;
   word-break: break-word;
+  overflow-wrap: anywhere;
 }
-.vera-msg-assistant .vera-bubble {
-  background: #fff;
-  color: #1f2f45;
-  border: 1px solid #e4ebf2;
-  border-bottom-left-radius: 4px;
-}
-.vera-msg-user .vera-bubble {
-  background: var(--vera-grad);
-  color: #fff;
-  border-bottom-right-radius: 4px;
-}
-.vera-bubble-error { background: #fff2f0 !important; border-color: #ffccc7 !important; color: #a8071a !important; }
-.vera-bubble-warn { margin-right: 6px; }
 
-/* Thinking state — flame + rotating status text + dots + cancel */
+.vera-msg--assistant .vera-bubble {
+  background: var(--v-surface);
+  color: var(--v-ink);
+  border: 1px solid var(--v-line);
+  border-bottom-left-radius: 5px;
+}
+
+.vera-msg--user .vera-bubble {
+  background: var(--v-chip-on);
+  color: var(--v-chip-on-ink);
+  border-bottom-right-radius: 5px;
+  white-space: pre-wrap;
+}
+
+.vera-msg--assistant .vera-bubble.vera-bubble--error {
+  background: var(--v-err-bg);
+  border-color: var(--v-err-line);
+  color: var(--v-err-ink);
+}
+
+/* Formatted answer body — tight, with no runaway spacing from the model's
+   markdown. */
+.vera-answer__p {
+  margin: 0 0 8px;
+}
+
+.vera-answer__p:last-child {
+  margin-bottom: 0;
+}
+
+/* The list style is restated, on the list and its items, because a stylesheet
+   elsewhere sets `li { list-style: none }`, which left a numbered answer with
+   no numbers. */
+.vera-answer__list {
+  margin: 0 0 8px;
+  padding-inline-start: 20px;
+}
+
+ol.vera-answer__list {
+  list-style: decimal;
+}
+
+ul.vera-answer__list {
+  list-style: disc;
+}
+
+.vera-answer__list:last-child {
+  margin-bottom: 0;
+}
+
+.vera-answer__list li {
+  margin-bottom: 3px;
+  list-style: inherit;
+}
+
+.vera-answer__list li::marker {
+  color: var(--v-accent-text);
+  font-weight: 700;
+}
+
+.vera-code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--v-chip);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.vera-msg--user .vera-code {
+  background: rgba(127, 163, 166, 0.25);
+}
+
+.vera-notice {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--v-line);
+  font-size: 11px;
+  color: var(--v-muted);
+}
+
+/* ── Pending answer: the small flame in its current state, and the stage ── */
+
 .vera-thinking {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
 }
-.vera-thinking-flame { display: inline-flex; line-height: 0; }
-.vera-thinking-text { font-size: 12.5px; color: #5a7089; font-style: italic; }
-.vera-cancel-btn {
-  border: 1px solid #d6e4f5;
-  background: #fff;
-  color: #5a7089;
-  font-size: 11px;
-  border-radius: 10px;
-  padding: 1px 9px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.vera-cancel-btn:hover { background: #fff2f0; color: #a8071a; border-color: #ffccc7; }
-.vera-cancel-btn:focus-visible { outline: 2px solid #69b1ff; outline-offset: 1px; }
 
-/* Retry action on an error bubble */
+.vera-thinking__mark {
+  flex: none;
+}
+
+.vera-thinking__text {
+  font-size: 12.5px;
+  color: var(--v-muted);
+}
+
 .vera-retry-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   margin-top: 8px;
-  border: 1px solid #ffccc7;
-  background: #fff;
-  color: #a8071a;
+  border: 1px solid var(--v-err-line);
+  background: transparent;
+  color: var(--v-err-ink);
   font-size: 12px;
   font-weight: 600;
-  border-radius: 10px;
+  border-radius: 999px;
   padding: 3px 12px;
   cursor: pointer;
-  transition: background 0.15s ease;
 }
-.vera-retry-btn:hover { background: #fff1f0; }
-.vera-retry-btn:focus-visible { outline: 2px solid #ff7875; outline-offset: 1px; }
 
-/* Typing indicator */
-.vera-typing { display: inline-flex; gap: 4px; align-items: center; }
-.vera-typing span {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: #9db4cf; display: inline-block;
-  animation: vera-blink 1.2s infinite ease-in-out;
+.vera-retry-btn:hover {
+  background: var(--v-surface);
 }
-.vera-typing span:nth-child(2) { animation-delay: 0.2s; }
-.vera-typing span:nth-child(3) { animation-delay: 0.4s; }
-@keyframes vera-blink { 0%, 80%, 100% { opacity: 0.3; } 40% { opacity: 1; } }
 
-/* Starter questions */
-.vera-starters { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-.vera-starters-label { font-size: 11px; color: #5a7089; margin-bottom: 2px; }
+.vera-retry-btn:focus-visible {
+  outline: 2px solid var(--v-err-ink);
+  outline-offset: 1px;
+}
+
+/* ── Starter questions ──────────────────────────────────────────────────── */
+
+.vera-starters {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.vera-starters__label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--v-muted);
+  margin: 2px 0;
+}
+
 .vera-starter-chip {
+  max-width: 100%;
   text-align: left;
-  padding: 8px 11px;
-  border: 1px solid #bfdbff;
-  border-radius: 10px;
-  background: #e6f4ff;
-  color: #0958d9;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--v-chip);
+  color: var(--v-ink);
+  font: inherit;
   font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.2s ease, color 0.2s ease;
 }
-.vera-starter-chip:hover { background: #d6ebff; border-color: #69b1ff; }
-.vera-starter-chip:focus-visible { outline: 2px solid #69b1ff; outline-offset: 1px; }
 
-/* ── Quick actions ────────────────────────────────────────────────────────── */
+.vera-starter-chip:hover:not(:disabled) {
+  background: var(--v-chip-on);
+  color: var(--v-chip-on-ink);
+}
+
+.vera-starter-chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.vera-starter-chip:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+}
+
+/* ═══ Quick actions ════════════════════════════════════════════════════════ */
+
 .vera-quick-actions {
   display: flex;
   gap: 6px;
-  padding: 8px 12px;
-  border-top: 1px solid #e4ebf2;
-  background: #fff;
-  flex-wrap: wrap;
+  padding: 6px 12px;
+  border-top: 1px solid var(--v-line);
+  background: var(--v-surface);
 }
+
 .vera-quick-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
-  border: 1px solid #d6e4f5;
-  border-radius: 16px;
-  background: #f6f9fc;
-  color: #1a3353;
+  padding: 4px 11px;
+  border: 1px solid var(--v-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--v-muted);
   font-size: 12px;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
-.vera-quick-btn:hover { background: #e6f4ff; }
-.vera-quick-btn:focus-visible { outline: 2px solid #69b1ff; outline-offset: 1px; }
-.vera-quick-clear { margin-left: auto; color: #a8071a; border-color: #ffd6d0; background: #fff5f4; }
-.vera-quick-clear:hover { background: #ffe7e3; }
 
-.vera-inline-error { padding: 4px 12px; color: #a8071a; font-size: 12px; background: #fff2f0; }
+.vera-quick-btn:hover:not(:disabled) {
+  background: var(--v-chip);
+  color: var(--v-ink);
+}
 
-/* ── Input ────────────────────────────────────────────────────────────────── */
+.vera-quick-btn:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 1px;
+}
+
+.vera-quick-btn--clear {
+  margin-left: auto;
+}
+
+.vera-quick-btn--clear:hover:not(:disabled) {
+  color: var(--v-err-ink);
+  border-color: var(--v-err-line);
+}
+
+/* ═══ Composer ═════════════════════════════════════════════════════════════ */
+
 .vera-input-row {
   display: flex;
   align-items: flex-end;
   gap: 8px;
   padding: 10px 12px;
-  border-top: 1px solid #e4ebf2;
-  background: #fff;
+  border-top: 1px solid var(--v-line);
+  background: var(--v-surface);
 }
+
+/* A bare <textarea> MUST declare its own background and colour: otherwise the
+   browser paints its default, which follows the OS theme rather than the
+   app's, and dark text lands on a dark box. */
 .vera-input {
   flex: 1;
   resize: none;
   max-height: 96px;
-  min-height: 38px;
-  padding: 9px 12px;
-  border: 1px solid #d6e4f5;
-  border-radius: 12px;
+  min-height: 40px;
+  padding: 10px 14px;
+  border: 1px solid var(--v-line);
+  border-radius: 14px;
   font-size: 13.5px;
   line-height: 1.4;
   font-family: inherit;
-  color: #1f2f45;
+  background: var(--v-bg);
+  color: var(--v-ink);
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.vera-input:focus { border-color: #69b1ff; box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.15); }
+
+.vera-input::placeholder {
+  color: var(--v-muted);
+  opacity: 0.85;
+}
+
+.vera-input:focus {
+  border-color: var(--v-accent);
+  box-shadow: 0 0 0 3px var(--v-ring);
+}
+
+.vera-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .vera-send-btn {
   flex: 0 0 auto;
   width: 40px;
   height: 40px;
   border: none;
-  border-radius: 12px;
-  background: var(--vera-grad);
-  color: #fff;
+  border-radius: 999px;
+  background: var(--v-accent);
+  color: var(--v-accent-ink);
   font-size: 16px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.15s ease, transform 0.1s ease;
+  transition: opacity 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
 }
-.vera-send-btn:hover:not(:disabled) { transform: translateY(-1px); }
-.vera-send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.vera-send-btn:focus-visible { outline: 2px solid #91caff; outline-offset: 2px; }
+
+.vera-send-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px var(--v-ring);
+}
+
+.vera-send-btn:disabled {
+  background: var(--v-chip);
+  color: var(--v-muted);
+  cursor: not-allowed;
+}
+
+.vera-send-btn:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+}
 
 .vera-disclaimer {
   display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 14px 10px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--v-muted);
+  background: var(--v-surface);
+}
+
+@keyframes vera-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ═══ Monitoring answers: tables ═══════════════════════════════════════════ */
+
+.vera-table-wrap {
+  overflow-x: auto;
+  margin: 6px 0 8px;
+  border: 1px solid var(--v-line);
+  border-radius: 8px;
+}
+
+.vera-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.vera-table th {
+  background: var(--v-chip);
+  color: var(--v-ink);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--v-line);
+}
+
+.vera-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--v-line);
+  vertical-align: top;
+}
+
+.vera-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* A rich answer can hold a table, so it takes more of the window. */
+.vera-msg--assistant .vera-bubble--rich {
+  max-width: 94%;
+}
+
+/* ═══ Confirm-before-save cards ════════════════════════════════════════════ */
+
+.vera-action {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--v-line);
+  border-radius: 12px;
+  background: var(--v-bg);
+}
+
+.vera-action__title {
+  display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px 10px;
-  font-size: 10.5px;
-  color: #7a8ba1;
-  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--v-accent-text);
 }
 
-/* ── Dark-scheme softening (portal is light-first; keep contrast either way) ── */
-@media (prefers-color-scheme: dark) {
-  .vera-full-name { color: #7a8ba1; }
+.vera-action__summary {
+  margin: 6px 0 8px;
+  font-size: 13px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .vera-window, .vera-launcher, .vera-send-btn { animation: none; transition: none; }
-  .vera-typing span { animation: none; opacity: 0.6; }
-}
-
-/* Small screens: launcher hugs the corner tighter. */
-/* ── Tablet ──
-   The Messages FAB shrinks to 44px tall at bottom 88, so the bubble follows it
-   down rather than leaving a gap. */
-@media (max-width: 991px) {
-  .vera-nudge {
-    /* 88 + 44 + 12 */
-    bottom: 144px;
-    right: 24px;
-  }
-
-  /* ── Tablet chat window ──
-     `isMobile` in the portal is `!screens.md`, so a 768–991px tablet gets the
-     DESKTOP floating window: 380px wide and 560px tall, pinned 28px off the
-     corner. That fits, but it wastes a tablet's height and puts the composer
-     high up the screen. Widening it and letting it use the available height
-     keeps the conversation readable without switching to the mobile sheet. */
-  .vera-window {
-    width: 440px;
-    height: 620px;
-    max-height: calc(100dvh - 96px);
-    right: 24px;
-    bottom: 24px;
-  }
-
-  /* Long assistant answers get more of the wider bubble. */
-  .vera-bubble {
-    max-width: 88%;
-  }
-}
-
-@media (max-width: 576px) {
-  .vera-launcher { bottom: 20px; right: 20px; }
-  .vera-launcher-label { display: none; }
-  .vera-launcher { padding: 0; width: 52px; height: 52px; justify-content: center; }
-  .vera-launcher-icon { width: 40px; height: 40px; }
-
-  /* Corner inset drops to 20px and the Messages FAB becomes a 52px circle at
-     bottom 84, so the bubble clears 84 + 52 + 12. It also has to fit a 320px
-     screen beside its own inset. */
-  .vera-nudge {
-    bottom: 148px;
-    right: 20px;
-    left: 20px;
-    max-width: none;
-  }
-}
-
-/* ── Contextual nudge bubble ──────────────────────────────────────────────────
-   The bottom-right corner holds a STACK of three things, and the nudge is the
-   topmost: the VERA launcher (bottom 32), the portal's Messages FAB
-   (.slf-msg-fab, bottom 92 — see SLFPortal.css), and this bubble above both.
-
-   `bottom: 92px` put the bubble at the Messages FAB's exact coordinates. Being
-   opaque, 290px wide and z-index 1001 against the FAB's 999, it did not merely
-   overlap that button — it hid it completely for as long as a nudge was showing,
-   which is also the moment a confused user is most likely to reach for Messages.
-   Clearing the FAB's full height keeps all three reachable at once. */
-.vera-nudge {
-  position: fixed;
-  right: 32px;
-  /* 92 (FAB top offset) + 48 (FAB height) + 12 (gap) */
-  bottom: 152px;
-  z-index: 1001;
-  max-width: 290px;
+.vera-action__btns {
   display: flex;
-  gap: 10px;
-  padding: 14px 16px 14px 14px;
-  background: #ffffff;
-  color: #1f2d3d;
-  border: 1px solid #e4ebf2;
-  border-radius: 14px 14px 4px 14px;
-  box-shadow: 0 12px 30px rgba(26, 51, 83, 0.22);
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.vera-nudge-icon {
-  flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+
+.vera-action__confirm,
+.vera-action__discard {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  background: #f0fbfb;
-  box-shadow: inset 0 0 0 2px rgba(19, 194, 194, 0.25);
-}
-.vera-nudge-body { display: flex; flex-direction: column; gap: 8px; }
-.vera-nudge-text { margin: 0; font-size: 13px; line-height: 1.5; color: #33475b; }
-.vera-nudge-cta {
-  align-self: flex-start;
-  border: none;
-  cursor: pointer;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  color: #fff;
-  padding: 6px 14px;
-  border-radius: 8px;
-  background: var(--vera-grad);
+  cursor: pointer;
 }
-.vera-nudge-cta:focus-visible { outline: 3px solid #91caff; outline-offset: 2px; }
-.vera-nudge-close {
+
+.vera-action__confirm {
+  border: 1px solid var(--v-accent);
+  background: var(--v-accent);
+  color: var(--v-accent-ink);
+}
+
+.vera-action__discard {
+  border: 1px solid var(--v-line);
+  background: transparent;
+  color: var(--v-ink);
+}
+
+.vera-action__confirm:focus-visible,
+.vera-action__discard:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+}
+
+.vera-action__note {
+  font-size: 12.5px;
+  color: var(--v-muted);
+}
+
+.vera-action__note--ok {
+  color: var(--v-accent-text);
+  font-weight: 600;
+}
+
+.vera-action__note--err {
+  color: var(--v-err-ink);
+}
+
+.vera-action--failed {
+  border-color: var(--v-err-line);
+  background: var(--v-err-bg);
+}
+
+.vera-action--discarded {
+  opacity: 0.7;
+}
+
+/* ═══ Cancel, and who answered ═════════════════════════════════════════════ */
+
+.vera-cancel-btn {
+  margin-left: auto;
+  padding: 1px 10px;
+  border: 1px solid var(--v-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--v-muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.vera-cancel-btn:hover {
+  border-color: var(--v-err-line);
+  color: var(--v-err-ink);
+}
+
+.vera-cancel-btn:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 1px;
+}
+
+.vera-answered-by {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--v-muted);
+}
+
+/* ═══ Nudge above the launcher ═════════════════════════════════════════════ */
+
+.vera-nudge {
+  position: fixed;
+  right: 28px;
+  bottom: 96px;
+  z-index: 1001;
+  display: flex;
+  gap: 10px;
+  max-width: 300px;
+  padding: 14px 16px 14px 14px;
+  border: 1px solid var(--v-line);
+  border-radius: 16px 16px 4px 16px;
+  background: var(--v-surface);
+  color: var(--v-ink);
+  font-family: var(--v-font);
+  box-shadow: var(--v-shadow);
+}
+
+.vera-nudge__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vera-nudge__text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.vera-nudge__cta {
+  align-self: flex-start;
+  padding: 5px 14px;
+  border: 1px solid var(--v-accent);
+  border-radius: 999px;
+  background: var(--v-accent);
+  color: var(--v-accent-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vera-nudge__close {
   position: absolute;
   top: 6px;
   right: 8px;
   border: none;
   background: transparent;
-  cursor: pointer;
+  color: var(--v-muted);
   font-size: 16px;
   line-height: 1;
-  color: #94a3b8;
-}
-
-/* Dark portal / admin surfaces */
-.dark .vera-nudge, [data-theme="dark"] .vera-nudge {
-  background: #16233a;
-  color: #e6eefc;
-  border-color: #24365a;
-}
-.dark .vera-nudge-text, [data-theme="dark"] .vera-nudge-text { color: #c7d4e6; }
-
-@media (max-width: 640px) {
-  .vera-nudge { right: 16px; bottom: 84px; max-width: calc(100vw - 32px); }
-}
-
-/* ── WQMS additions ───────────────────────────────────────────────────────────
-   Everything above is the ESWMP VERA stylesheet unchanged. WQMS has no
-   Messages FAB in the bottom-right corner, so the nudge sits directly above
-   the launcher (32 + 48 + 12), and assistant replies can carry tables and
-   confirmation cards. */
-.vera-nudge { bottom: 92px; }
-@media (max-width: 991px) { .vera-nudge { bottom: 92px; } }
-@media (max-width: 576px) { .vera-nudge { bottom: 84px; } }
-
-.vera-root { font-family: var(--app-font-family, inherit); }
-
-/* Rich (Markdown-subset) replies: a wider bubble that can hold a table. */
-.vera-bubble-rich { white-space: normal; max-width: 94%; }
-.vera-md p { margin: 0 0 6px; }
-.vera-md p:last-child { margin-bottom: 0; }
-.vera-md ul { margin: 2px 0 6px; padding-left: 18px; }
-.vera-md li { margin: 2px 0; }
-.vera-md strong { color: var(--vera-navy); }
-.vera-md-heading { font-weight: 700; color: var(--vera-navy); }
-.vera-table-wrap { overflow-x: auto; margin: 6px 0 8px; border: 1px solid #e4ebf2; border-radius: 8px; }
-.vera-table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.35; }
-.vera-table th {
-  background: #f0f6ff;
-  color: #1a3353;
-  font-weight: 600;
-  text-align: left;
-  white-space: nowrap;
-  padding: 6px 8px;
-  border-bottom: 1px solid #dbe6f3;
-}
-.vera-table td { padding: 5px 8px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
-.vera-table tr:last-child td { border-bottom: none; }
-.vera-table tbody tr:nth-child(even) td { background: #fafcff; }
-
-/* Confirm-before-write card for VERA data changes. */
-.vera-action {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid #b5e3e3;
-  background: #f0fbfb;
-  white-space: normal;
-}
-.vera-action-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #08979c; text-transform: uppercase; letter-spacing: 0.02em; }
-.vera-action-summary { margin: 6px 0 8px; font-size: 13px; color: #1f2f45; }
-.vera-action-btns { display: flex; gap: 8px; }
-.vera-action-confirm,
-.vera-action-discard {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 6px 14px;
   cursor: pointer;
 }
-.vera-action-confirm { border: none; color: #fff; background: var(--vera-grad); }
-.vera-action-discard { border: 1px solid #d0d9e4; color: #4a5d75; background: #fff; }
-.vera-action-confirm:focus-visible,
-.vera-action-discard:focus-visible { outline: 3px solid #91caff; outline-offset: 2px; }
-.vera-action-note { font-size: 12.5px; color: #4a5d75; }
-.vera-action-note.ok { color: #389e0d; font-weight: 600; }
-.vera-action-note.err { color: #a8071a; }
-.vera-action-applied { border-color: #b7eb8f; background: #f6ffed; }
-.vera-action-failed { border-color: #ffccc7; background: #fff2f0; }
-.vera-action-discarded { opacity: 0.7; }
+
+.vera-nudge__cta:focus-visible,
+.vera-nudge__close:focus-visible {
+  outline: 2px solid var(--v-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 575px) {
+  .vera-nudge {
+    right: 16px;
+    left: 16px;
+    bottom: 88px;
+    max-width: none;
+  }
+}

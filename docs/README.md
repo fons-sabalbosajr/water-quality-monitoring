@@ -170,8 +170,9 @@ npm run build
 | `MONGO_URI` | Yes | MongoDB connection string |
 | `JWT_SECRET` | Yes | Secret for signing JWTs |
 | `MAPTILER_API_KEY` | No | MapTiler API key for 3D map imagery |
-| `GEMINI_API_KEY` | No | Google AI key for AI forecast features |
-| `GEMINI_MODEL` | No | Gemini model name (default `gemini-2.5-flash`) |
+| `AUTOMATION_AGENT_ENABLED` | For VERA's AI | Master switch: VERA calls no AI model unless this is `true` |
+| `GEMINI_API_KEY`, `GROQ_API_KEY`, `ANTHROPIC_API_KEY` | For VERA's AI | Any you set joins VERA's model route, free before paid. Without a key VERA uses its rule-based assistant |
+| `GEMINI_MODEL`, `GROQ_MODEL`, `ANTHROPIC_MODEL` | No | Each provider's main model. See `server/.env.example` for the other VERA settings |
 | `GMAIL_USER` | For email | Gmail address that sends password reset and account emails |
 | `GMAIL_APP_PASSWORD` | For email | Gmail app password for that address |
 | `CLIENT_URL` | Local dev | Origin that email links point to, without the base path. Defaults to `https://embr3-onlinesystems.cloud`; with `NODE_ENV=production`, localhost and private-network values are ignored |

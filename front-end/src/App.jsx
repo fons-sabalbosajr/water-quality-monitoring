@@ -6,6 +6,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { useTheme } from './context/themeStore';
 import ProtectedRoute from './components/ProtectedRoute';
 import embLogo from './assets/emblogo.svg';
+import PublicVera from './components/vera/PublicVera';
 
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
@@ -95,6 +96,7 @@ function App() {
                 <Route path="*" element={<Navigate to="/welcome" replace />} />
               </Routes>
             </Suspense>
+            <PublicVera />
           </BrowserRouter>
         </AuthProvider>
       </AntThemeBridge>
