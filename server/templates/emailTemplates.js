@@ -9,14 +9,49 @@
 // password-reset link, which made email-based reset unusable.
 // Override CLIENT_BASE_PATH (empty string is valid) if the app is ever served
 // from the domain root.
-const CLIENT_ORIGIN = (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
-const CLIENT_BASE_PATH = (process.env.CLIENT_BASE_PATH ?? '/water-quality-monitoring')
-  .replace(/\/+$/, '');
+//
+// Deliberately NOT derived from the request's Host header: a forged header would
+// let an attacker mail a real user a reset link pointing at their own site.
+const PRODUCTION_ORIGIN = 'https://embr3-onlinesystems.cloud';
 
-// Tolerate a CLIENT_URL that already carries the base path.
-const BASE_URL = CLIENT_ORIGIN.endsWith(CLIENT_BASE_PATH) || !CLIENT_BASE_PATH
-  ? CLIENT_ORIGIN
-  : `${CLIENT_ORIGIN}${CLIENT_BASE_PATH}`;
+// Addresses that only work on the machine or network they were configured on.
+const PRIVATE_HOST = /^(localhost|0\.0\.0\.0|\[::1\]|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/i;
+
+const parseHttpUrl = (value) => {
+  try {
+    const url = new URL(value);
+    return /^https?:$/.test(url.protocol) ? url : null;
+  } catch {
+    return null;
+  }
+};
+
+// A missing CLIENT_URL used to fall back to localhost, so production mailed out
+// reset links nobody could open. Default to the live site instead (local setups
+// set CLIENT_URL via .env.example), and never let production send a private
+// address copied over from a development .env.
+const resolveClientBaseUrl = (env = process.env) => {
+  const configured = String(env.CLIENT_URL || '').trim().replace(/\/+$/, '');
+  const url = configured ? parseHttpUrl(configured) : null;
+  const unusable = Boolean(configured) && (
+    !url || (env.NODE_ENV === 'production' && PRIVATE_HOST.test(url.hostname))
+  );
+  if (unusable) {
+    console.warn(`  WARNING: ignoring CLIENT_URL "${configured}" for email links; using ${PRODUCTION_ORIGIN}.`);
+  }
+  const origin = url && !unusable ? configured : PRODUCTION_ORIGIN;
+  const basePath = (env.CLIENT_BASE_PATH ?? '/water-quality-monitoring').trim().replace(/\/+$/, '');
+
+  // Tolerate a CLIENT_URL that already carries the base path.
+  return !basePath || origin.endsWith(basePath) ? origin : `${origin}${basePath}`;
+};
+
+const BASE_URL = resolveClientBaseUrl();
+
+// Account names are free text chosen at registration, and anyone can register
+// with someone else's address, so they must not be able to inject mail markup.
+const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => HTML_ENTITIES[char]);
 
 const header = `
   <div style="background:linear-gradient(135deg,#101F43 0%,#253C78 60%,#395BAF 100%);
@@ -63,7 +98,7 @@ const wrap = (content) => `
 const welcomeTemplate = ({ name }) => ({
   subject: 'Welcome to EMBR3-WQMS — Account Created',
   html: wrap(`
-    <h2 style="color:#101F43;font-size:18px;margin:0 0 8px;">Welcome, ${name}!</h2>
+    <h2 style="color:#101F43;font-size:18px;margin:0 0 8px;">Welcome, ${escapeHtml(name)}!</h2>
     <p style="color:#253C78;font-size:14px;line-height:1.6;margin:0 0 16px;">
       Your account has been successfully created on the
       <strong>EMB Water Quality Monitoring System</strong>.
@@ -89,7 +124,7 @@ const forgotPasswordTemplate = ({ name, resetToken }) => ({
   html: wrap(`
     <h2 style="color:#101F43;font-size:18px;margin:0 0 8px;">Password Reset Request</h2>
     <p style="color:#253C78;font-size:14px;line-height:1.6;margin:0 0 8px;">
-      Hi <strong>${name}</strong>, we received a request to reset the password for your
+      Hi <strong>${escapeHtml(name)}</strong>, we received a request to reset the password for your
       EMBR3-WQMS account.
     </p>
     <p style="color:#253C78;font-size:14px;line-height:1.6;margin:0 0 20px;">
@@ -106,7 +141,7 @@ const forgotPasswordTemplate = ({ name, resetToken }) => ({
     </div>
     <p style="color:#64748b;font-size:12px;margin:16px 0 0;word-break:break-all;">
       Or copy this link into your browser:<br/>
-      <span style="color:#446ACB;">${BASE_URL}/reset-password/${resetToken}</span>
+      <a href="${BASE_URL}/reset-password/${resetToken}" style="color:#446ACB;">${BASE_URL}/reset-password/${resetToken}</a>
     </p>
     <hr style="border:none;border-top:1px solid #D6DBF6;margin:20px 0;"/>
     <p style="color:#ef4444;font-size:13px;margin:0;">
@@ -121,7 +156,7 @@ const passwordResetSuccessTemplate = ({ name }) => ({
   html: wrap(`
     <h2 style="color:#101F43;font-size:18px;margin:0 0 8px;">Password Reset Successful</h2>
     <p style="color:#253C78;font-size:14px;line-height:1.6;margin:0 0 16px;">
-      Hi <strong>${name}</strong>, your EMBR3-WQMS account password has been successfully reset.
+      Hi <strong>${escapeHtml(name)}</strong>, your EMBR3-WQMS account password has been successfully reset.
     </p>
     <div style="background:#DDF8DA;border-left:4px solid #6FA469;
                 border-radius:4px;padding:12px 16px;margin:0 0 20px;">
@@ -143,4 +178,10 @@ const passwordResetSuccessTemplate = ({ name }) => ({
   `),
 });
 
-module.exports = { welcomeTemplate, forgotPasswordTemplate, passwordResetSuccessTemplate };
+module.exports = {
+  BASE_URL,
+  resolveClientBaseUrl,
+  welcomeTemplate,
+  forgotPasswordTemplate,
+  passwordResetSuccessTemplate,
+};

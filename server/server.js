@@ -13,6 +13,7 @@ const authRoutes = require('./routes/auth');
 const waterQualityRoutes = require('./routes/waterQuality');
 const adminRoutes = require('./routes/admin');
 const veraRoutes = require('./routes/vera');
+const { BASE_URL: EMAIL_LINK_BASE_URL } = require('./templates/emailTemplates');
 
 // ── Fail fast on missing configuration ──────────────────────────────────────
 // Previously a missing JWT_SECRET only surfaced as "token failed" 401s on every
@@ -171,7 +172,8 @@ const start = async () => {
   server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`\n  Server running:`);
     console.log(`  ➜  Local:    http://localhost:${PORT}`);
-    console.log(`  ➜  Network:  http://${LOCAL_IP}:${PORT}\n`);
+    console.log(`  ➜  Network:  http://${LOCAL_IP}:${PORT}`);
+    console.log(`  ➜  Email links: ${EMAIL_LINK_BASE_URL}\n`);
   });
 
   // Drop sockets that go idle so a stalled client cannot pin a connection open.

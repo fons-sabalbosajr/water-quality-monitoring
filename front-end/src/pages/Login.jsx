@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router';
+import { useLocation, useNavigate, Link } from 'react-router';
 import { Alert, Button, Form, Input } from 'antd';
 import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useAuth } from '../context/authStore';
@@ -12,6 +12,7 @@ import './Login.css';
 const Login = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const notice = useLocation().state?.notice;
 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -49,6 +50,15 @@ const Login = () => {
         </div>
 
         <h2 className="login-heading">Sign In</h2>
+
+        {notice && !error && (
+          <Alert
+            type="success"
+            showIcon
+            title={notice}
+            style={{ marginBottom: 16 }}
+          />
+        )}
 
         {error && (
           <Alert

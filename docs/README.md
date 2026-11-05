@@ -172,11 +172,10 @@ npm run build
 | `MAPTILER_API_KEY` | No | MapTiler API key for 3D map imagery |
 | `GEMINI_API_KEY` | No | Google AI key for AI forecast features |
 | `GEMINI_MODEL` | No | Gemini model name (default `gemini-2.5-flash`) |
-| `EMAIL_HOST` | No | SMTP host for password reset emails |
-| `EMAIL_PORT` | No | SMTP port |
-| `EMAIL_USER` | No | SMTP username |
-| `EMAIL_PASS` | No | SMTP password |
-| `EMAIL_FROM` | No | Sender display name and address |
+| `GMAIL_USER` | For email | Gmail address that sends password reset and account emails |
+| `GMAIL_APP_PASSWORD` | For email | Gmail app password for that address |
+| `CLIENT_URL` | Local dev | Origin that email links point to, without the base path. Defaults to `https://embr3-onlinesystems.cloud`; with `NODE_ENV=production`, localhost and private-network values are ignored |
+| `CLIENT_BASE_PATH` | No | Path the app is served from (default `/water-quality-monitoring`) |
 
 ### Frontend (`front-end/.env`)
 
