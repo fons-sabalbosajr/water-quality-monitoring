@@ -15,6 +15,16 @@ dist-ssr/
 .env.*
 !.env.example
 
+# ── Private deployment notes and Claude Code files ───────────────────────────
+# These describe the production server. Keep them out of this public repository.
+.claude/
+CLAUDE.md
+DEVELOPER.md
+DEPLOYMENT*.md
+OFFICIAL_DEPLOYMENT*.md
+docs/DEPLOYMENT.md
+docs/CI_CD.md
+
 # ── Dependencies ─────────────────────────────────────────────────────────────
 node_modules/
 .pnp

@@ -598,7 +598,7 @@ bullets([
   ["Run", "start the API (npm start in server) and the client (npm run dev in front-end)."],
 ]);
 paragraph(
-  "The published 2026 dataset is stored in encrypted local storage and can be edited live, while archived years are backed by workbook imports. See the docs folder's README, ARCHITECTURE, and DEPLOYMENT guides for full setup and hosting details.",
+  "The published 2026 dataset is stored in encrypted local storage and can be edited live, while archived years are backed by workbook imports. See the docs folder's README and ARCHITECTURE guides for full setup details.",
 );
 
 // ════════════════════════════════════════════════════════════════════════

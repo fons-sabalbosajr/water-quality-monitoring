@@ -206,6 +206,4 @@ Expected response:
 | Document | Description |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture, data flow, component map |
-| [DEPLOYMENT.md](DEPLOYMENT.md) | Hostinger KVM VPS deployment guide |
 | [USER_GUIDE_WQM_DATA.md](../USER_GUIDE_WQM_DATA.md) | End-user guide for editing WQM data |
-| [DEVELOPER.md](../DEVELOPER.md) | Developer conventions and operating notes |

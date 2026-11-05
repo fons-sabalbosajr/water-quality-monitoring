@@ -1,7 +1,7 @@
 # EMBR3-WQMS CI/CD
 #
 #   every push / pull request → test the API and the front-end, build the bundle
-#   push to main (or manual run) → deploy that exact bundle to the Hostinger VPS
+#   push to main (or manual run) → deploy that exact bundle to the production server
 #
 # Deploy prerequisites (Settings → Secrets and variables → Actions):
 #   secrets  VPS_HOST          production server address
@@ -9,10 +9,9 @@
 #            VPS_SSH_KEY       private key of the deploy key pair (ed25519)
 #            VPS_KNOWN_HOSTS   optional: `ssh-keyscan <host>` output to pin the host key
 #            VITE_CESIUM_ION_TOKEN  optional: enables Cesium terrain/buildings
-#   variables (optional overrides — defaults match DEPLOYMENT_HOSTINGER_KVM.md)
+#   variables (optional overrides of the defaults in the deploy job)
 #            APP_DIR  WEB_ROOT  PM2_NAME  VPS_PORT
 #            PUBLIC_URL  e.g. https://embr3-onlinesystems.cloud/water-quality-monitoring
-# See docs/CI_CD.md.
 
 name: CI/CD
 
@@ -83,7 +82,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    name: Deploy to production (Hostinger VPS)
+    name: Deploy to production
     needs: [server, frontend]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
@@ -111,7 +110,7 @@ jobs:
           [[ -n "$VPS_USER" ]] || missing+=(VPS_USER)
           [[ "$HAS_KEY" == "true" ]] || missing+=(VPS_SSH_KEY)
           if (( ${#missing[@]} )); then
-            echo "::error::Missing deploy secrets: ${missing[*]} — see docs/CI_CD.md"
+            echo "::error::Missing deploy secrets: ${missing[*]}"
             exit 1
           fi
 
