@@ -2694,7 +2694,7 @@ const PublicDashboard = () => {
           {!collapsed && (
             <div className="pub-sider-footer">
               <Text type="secondary" className="pub-sider-foot-text">
-                EMB R3 \u00b7 {year} Data
+                EMB R3 · {year} Data
               </Text>
             </div>
           )}
